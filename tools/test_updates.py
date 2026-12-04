@@ -84,6 +84,103 @@ class SourceFormTest(unittest.TestCase):
             updates.parse_portal(src(("2026-12-03", "追加しました。", "")), sites())
 
 
+class BlankDateTest(unittest.TestCase):
+    """各リポジトリの updates.tsv の date を空で書いたとき（DESIGN.md 2.6。決定 2026-12-04）"""
+
+    def fetch(self, files, previous=(), today="2026-12-05"):
+        with tempfile.TemporaryDirectory() as d:
+            for repo, text in files.items():
+                os.makedirs(os.path.join(d, repo))
+                with open(os.path.join(d, repo, "updates.tsv"), "w", encoding="utf-8") as f:
+                    f.write(text)
+            rows, _ = updates.fetch_all(sites(), d, log=lambda *a: None, previous=list(previous), today=today)
+        return [(r["date"], r["repo"], r["text"]) for r in rows]
+
+    def test_blank_date_is_allowed_only_in_sources(self):
+        s = {x["repo"]: x for x in sites()}["aa"]
+        rows = updates.parse_source(src(("", "追加しました。", "")), s, "試し")
+        self.assertEqual(rows[0]["date"], "")
+        with self.assertRaises(updates.UpdatesError):
+            updates.parse_portal(portal(("", "aa", "追加しました。", "")), sites())
+
+    def test_blank_date_gets_today(self):
+        got = self.fetch({"aa": src(("", "新しい。", ""), ("2026-12-01", "古い。", ""))})
+        self.assertEqual(got, [("2026-12-05", "aa", "新しい。"), ("2026-12-01", "aa", "古い。")])
+
+    def test_refetch_keeps_date(self):
+        files = {"aa": src(("", "新しい。", ""))}
+        first = self.fetch(files, today="2026-12-05")
+        prev = updates.parse_portal(portal(*[(d, r, t, "") for d, r, t in first]), sites())
+        again = self.fetch(files, previous=prev, today="2026-12-09")
+        self.assertEqual(again, [("2026-12-05", "aa", "新しい。")])
+
+    def test_previous_must_match_repo_text_url(self):
+        prev = updates.parse_portal(portal(("2026-12-01", "aa", "新しい。", ""),
+                                           ("2026-12-02", "bb", "同じ文。", "")), sites())
+        files = {"aa": src(("", "新しい。", "https://kken78.github.io/aa/p.html"), ("", "同じ文。", ""))}
+        got = self.fetch(files, previous=prev)
+        self.assertEqual(got, [("2026-12-05", "aa", "新しい。"), ("2026-12-05", "aa", "同じ文。")])
+
+    def test_edited_text_is_a_new_row(self):
+        prev = updates.parse_portal(portal(("2026-12-01", "aa", "直す前。", "")), sites())
+        got = self.fetch({"aa": src(("", "直したあと。", ""))}, previous=prev)
+        self.assertEqual(got, [("2026-12-05", "aa", "直したあと。")])
+        # 直すときに date を書けば、その日のまま
+        got = self.fetch({"aa": src(("2026-12-01", "直したあと。", ""))}, previous=prev)
+        self.assertEqual(got, [("2026-12-01", "aa", "直したあと。")])
+
+    def test_written_date_wins_over_previous(self):
+        prev = updates.parse_portal(portal(("2026-12-01", "aa", "追加しました。", "")), sites())
+        got = self.fetch({"aa": src(("2026-11-20", "追加しました。", ""))}, previous=prev)
+        self.assertEqual(got, [("2026-11-20", "aa", "追加しました。")])
+
+    def test_mixed_with_dated_rows_and_order(self):
+        """空の date の行と、date のある行が混ざっても、並び（新しい順、同じ日はカードの順、同じページはファイルの順）が崩れない"""
+        prev = updates.parse_portal(portal(("2026-12-03", "aa", "A3。", "")), sites())
+        files = {"aa": src(("", "A1。", ""), ("", "A2。", ""), ("", "A3。", ""), ("2026-11-30", "A4。", "")),
+                 "bb": src(("", "B1。", ""), ("2026-12-05", "B2。", ""), ("2026-12-03", "B3。", ""))}
+        got = self.fetch(files, previous=prev, today="2026-12-05")
+        self.assertEqual(got, [("2026-12-05", "aa", "A1。"), ("2026-12-05", "aa", "A2。"),
+                               ("2026-12-05", "bb", "B1。"), ("2026-12-05", "bb", "B2。"),
+                               ("2026-12-03", "aa", "A3。"), ("2026-12-03", "bb", "B3。"),
+                               ("2026-11-30", "aa", "A4。")])
+
+    def test_today_default_is_jst(self):
+        self.assertRegex(updates.today_jst(), r"^\d{4}-\d{2}-\d{2}$")
+
+
+class LintTest(unittest.TestCase):
+    def lint(self, text, folder="aa", repo=None):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, folder))
+            p = os.path.join(d, folder, "updates.tsv")
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(text)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return updates.main(["--lint", p] + (["--repo", repo] if repo else []))
+
+    def test_lint(self):
+        self.assertEqual(self.lint("date\ttext\turl\n"), 0)
+        self.assertEqual(self.lint(src(("", "追加しました。", ""), ("2026-12-03", "直しました。", ""))), 0)
+        self.assertEqual(self.lint(src(("", "追加しました。", "https://kken78.github.io/aa/x.html"))), 0)
+        self.assertEqual(self.lint(src(("", "句点なし", "")), ), 1)
+        self.assertEqual(self.lint(src(("12/3", "追加しました。", ""))), 1)
+        self.assertEqual(self.lint("date\trepo\ttext\turl\n"), 1)
+
+    def test_lint_repo_from_folder_or_argument(self):
+        row = src(("", "追加しました。", "https://kken78.github.io/aa/x.html"))
+        self.assertEqual(self.lint(row, folder="bb"), 1)
+        self.assertEqual(self.lint(row, folder="bb", repo="aa"), 0)
+
+    def test_lint_does_not_need_index(self):
+        saved = updates.INDEX
+        updates.INDEX = "/存在しない/index.html"
+        try:
+            self.assertEqual(self.lint(src(("", "追加しました。", ""))), 0)
+        finally:
+            updates.INDEX = saved
+
+
 class SitesTest(unittest.TestCase):
     def test_bad_sites(self):
         for text in ("repo\ttitle\turl\n",
@@ -258,6 +355,17 @@ class MainTest(unittest.TestCase):
         self.assertEqual(self.read(updates.UPDATES_TSV),
                          portal(("2026-12-04", "bb", "直しました。", ""), ("2026-12-03", "aa", "追加しました。", "")))
         self.assertEqual(self.read(updates.INDEX), INDEX_TEXT)  # --fetch は index.html を変えない
+
+    def test_fetch_fills_blank_dates_and_keeps_them(self):
+        src_dir = os.path.join(self.d, "src")
+        os.makedirs(os.path.join(src_dir, "aa"))
+        self.write(os.path.join(src_dir, "aa", "updates.tsv"), src(("", "追加しました。", "")))
+        self.assertEqual(self.run_main("--fetch", "--from", src_dir, "--today", "2026-12-05"), 0)
+        want = portal(("2026-12-05", "aa", "追加しました。", ""))
+        self.assertEqual(self.read(updates.UPDATES_TSV), want)
+        self.assertEqual(self.run_main("--fetch", "--from", src_dir, "--today", "2026-12-08"), 0)
+        self.assertEqual(self.read(updates.UPDATES_TSV), want)
+        self.assertEqual(self.run_main("--fetch", "--from", src_dir, "--today", "2026/12/08"), 1)
 
     def test_committed_files(self):
         """コミットしている updates.tsv と index.html の印の間が合っていること（CI の --check と同じ）"""

@@ -8,21 +8,28 @@
       --from を付けると、<フォルダ>/<repo>/updates.tsv から読む（手元の取り出しで試すとき）。
       ファイルが無い（404）リポジトリは0行として扱い、名前を出す。404 以外の失敗や、形の合わない行があれば、
       何も書かずに終了コード 1 で止まる。
+      date が空の行には、hino-portal の updates.tsv に同じ repo・text・url の行があればその行の date を、
+      無ければ集めた日（日本時間の今日）を入れる。date が書いてある行は、書いてある日をそのまま使う。
+      --today YYYY-MM-DD を付けると、その日を集めた日とする（試験のため）。
   python3 tools/updates.py
       hino-portal の updates.tsv と updates-sites.tsv から、index.html の
       <!-- updates start --> と <!-- updates end --> の間を書き直す。
   python3 tools/updates.py --check
       index.html の印の間が、いまの updates.tsv から作ったものと同じかを確かめる（違えば終了コード 1）。
+  python3 tools/updates.py --lint <ファイル> [--repo <リポジトリの名前>]
+      各リポジトリの updates.tsv 1つの形だけを確かめる（各リポジトリの CI で使う）。url が始まるべき公開 URL は
+      --repo のリポジトリのもの。--repo が無ければ、ファイルのあるフォルダの名前をリポジトリの名前とする。
+      index.html・updates-sites.tsv は読まない。
 
-どの使い方でも、updates-sites.tsv の題と URL が index.html のカードの題と URL と同じかを確かめる。
+--lint のほかは、updates-sites.tsv の題と URL が index.html のカードの題と URL と同じかを確かめる。
 
 各リポジトリの updates.tsv（リポジトリの直下。UTF-8、タブ区切り）：
   見出し行  date<TAB>text<TAB>url
-  date  YYYY-MM-DD（main に入った日）
+  date  YYYY-MM-DD（main に入った日）か空。空なら、hino-portal が集めた日を入れる（DESIGN.md 2.6）
   text  画面に出す文。句点「。」で終わる。タブ・改行・「<」「>」を含まない
   url   空でよい（空ならそのページの入口）。リポジトリの中の別のページを指すときだけ、そのページの URL を書く。
         そのリポジトリの公開 URL（updates-sites.tsv の url）で始まること
-hino-portal の updates.tsv：見出し行 date<TAB>repo<TAB>text<TAB>url（url は各リポジトリに書いたまま）。
+hino-portal の updates.tsv：見出し行 date<TAB>repo<TAB>text<TAB>url（url は各リポジトリに書いたまま）。date は空にしない。
 空の行は読み飛ばす。行の終わりの CRLF は LF と同じに扱う。
 
 並び：date の新しい順。同じ日は updates-sites.tsv の順。同じページの同じ日は、ファイルの中の順。
@@ -57,6 +64,8 @@ PORTAL_HEAD = ["date", "repo", "text", "url"]
 START = "<!-- updates start -->"
 END = "<!-- updates end -->"
 MARK_RE = re.compile(re.escape(START) + r"(.*?)" + re.escape(END), re.S)
+
+JST = datetime.timezone(datetime.timedelta(hours=9))
 
 DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 REPO_RE = re.compile(r"[A-Za-z0-9_.-]+")
@@ -151,13 +160,19 @@ def check_sites_against_cards(sites, index_text):
 
 # ---------------------------------------------------------------- 1行の検査
 
-def check_row(date, text, url, site, at):
+def check_date(date, at):
     if not DATE_RE.fullmatch(date):
         raise UpdatesError(f"{at}：date「{date}」は YYYY-MM-DD の形にしてください")
     try:
         datetime.date.fromisoformat(date)
     except ValueError:
         raise UpdatesError(f"{at}：date「{date}」は無い日です")
+
+
+def check_row(date, text, url, site, at, blank_date=False):
+    """1行を確かめる。blank_date が真なら、date が空でもよい（各リポジトリの updates.tsv）"""
+    if not (blank_date and date == ""):
+        check_date(date, at)
     if not text:
         raise UpdatesError(f"{at}：text が空です")
     if text != text.strip():
@@ -179,7 +194,7 @@ def parse_source(text, site, where):
     """各リポジトリの updates.tsv。返すもの：[{"date", "repo", "text", "url"}, …]（ファイルの順）"""
     rows = []
     for i, (date, t, url) in split_tsv(text, SOURCE_HEAD, where):
-        check_row(date, t, url, site, f"{where} {i}行目")
+        check_row(date, t, url, site, f"{where} {i}行目", blank_date=True)
         rows.append({"date": date, "repo": site["repo"], "text": t, "url": url})
     return rows
 
@@ -195,6 +210,27 @@ def parse_portal(text, sites, where="updates.tsv"):
         check_row(date, t, url, by_repo[repo], at)
         rows.append({"date": date, "repo": repo, "text": t, "url": url})
     return rows
+
+
+# ---------------------------------------------------------------- 空の date
+
+def today_jst():
+    return datetime.datetime.now(JST).date().isoformat()
+
+
+def fill_dates(rows, previous, today):
+    """date が空の行に日付を入れる（ファイルの順は変えない）。
+    previous（hino-portal の updates.tsv のいまの行）に同じ repo・text・url の行があればその date、
+    無ければ today。date が書いてある行はそのまま。返すもの：新しい行の一覧"""
+    known = {}
+    for r in previous:
+        known.setdefault((r["repo"], r["text"], r["url"]), r["date"])
+    out = []
+    for r in rows:
+        if r["date"] == "":
+            r = dict(r, date=known.get((r["repo"], r["text"], r["url"]), today))
+        out.append(r)
+    return out
 
 
 # ---------------------------------------------------------------- 並びと書き出し
@@ -267,8 +303,10 @@ def http_get(url, timeout=30):
         return res.read()
 
 
-def fetch_all(sites, from_dir=None, opener=http_get, log=print):
+def fetch_all(sites, from_dir=None, opener=http_get, log=print, previous=(), today=None):
     """各リポジトリの updates.tsv を読んで検査する。返すもの：(並べた行, ファイルの無いリポジトリの一覧)。
+    date が空の行には、previous（hino-portal の updates.tsv のいまの行）の date か today を入れる（fill_dates）。
+    today が無ければ日本時間の今日。
     404 以外の失敗と形の合わない行は UpdatesError（すべて読んでから、問題をまとめて出す）"""
     rows, absent, problems = [], [], []
     for s in sites:
@@ -303,7 +341,21 @@ def fetch_all(sites, from_dir=None, opener=http_get, log=print):
         rows += got
     if problems:
         raise UpdatesError("各リポジトリの updates.tsv に問題があります（何も書いていません）：\n  - " + "\n  - ".join(problems))
+    rows = fill_dates(rows, previous, today or today_jst())
     return sort_rows(rows, sites), absent
+
+
+# ---------------------------------------------------------------- 1つのファイルの形（--lint）
+
+def lint_file(path, repo=None):
+    """各リポジトリの updates.tsv 1つの形を確かめる。返すもの：行の数"""
+    repo = repo or os.path.basename(os.path.dirname(os.path.abspath(path)))
+    if not REPO_RE.fullmatch(repo):
+        raise UpdatesError(f"リポジトリの名前「{repo}」が名前の形ではありません（--repo で指定してください）")
+    site = {"repo": repo, "title": repo, "url": PUBLIC_URL.format(repo=repo)}
+    with open(path, "rb") as f:
+        data = f.read()
+    return len(parse_source(decode(data, path), site, path))
 
 
 # ---------------------------------------------------------------- main
@@ -319,19 +371,33 @@ def main(argv=None):
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--fetch", action="store_true", help="各リポジトリの updates.tsv を読んで、hino-portal の updates.tsv に書く")
     g.add_argument("--check", action="store_true", help="index.html の印の間が、いまの updates.tsv から作ったものと同じかを確かめる")
+    g.add_argument("--lint", metavar="ファイル", help="各リポジトリの updates.tsv 1つの形だけを確かめる")
     ap.add_argument("--from", dest="from_dir", help="--fetch で、<フォルダ>/<repo>/updates.tsv から読む（手元の取り出しで試すとき）")
+    ap.add_argument("--today", help="--fetch で、date が空の行に入れる集めた日（YYYY-MM-DD。既定は日本時間の今日。試験のため）")
+    ap.add_argument("--repo", help="--lint で、url が始まるべき公開 URL のリポジトリの名前（既定はファイルのあるフォルダの名前）")
     args = ap.parse_args(argv)
     if args.from_dir and not args.fetch:
         ap.error("--from は --fetch と一緒に使います")
+    if args.today and not args.fetch:
+        ap.error("--today は --fetch と一緒に使います")
+    if args.repo and not args.lint:
+        ap.error("--repo は --lint と一緒に使います")
     try:
+        if args.lint:
+            n = lint_file(args.lint, args.repo)
+            print(f"{args.lint} の形は合っています（{n} 行）")
+            return 0
+        if args.today:
+            check_date(args.today, "--today")
         index_text = read_file(INDEX)
         sites = load_sites_checked(index_text)
         if args.fetch:
-            rows, absent = fetch_all(sites, args.from_dir)
+            old = read_file(UPDATES_TSV) if os.path.exists(UPDATES_TSV) else None
+            previous = parse_portal(old, sites) if old is not None else []
+            rows, absent = fetch_all(sites, args.from_dir, previous=previous, today=args.today)
             if absent:
                 print(f"  updates.tsv の無いリポジトリ（0行として扱う）：{'、'.join(absent)}")
             new = portal_tsv(rows)
-            old = read_file(UPDATES_TSV) if os.path.exists(UPDATES_TSV) else None
             if new == old:
                 print(f"updates.tsv は変わりません（{len(rows)} 行）")
             else:

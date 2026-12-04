@@ -30,16 +30,19 @@ https://kken78.github.io/hino-portal/
 
 トップページの「更新情報」の欄は、各ページのリポジトリに書いた更新の行を集めて作ります（決まりは DESIGN.md 2.6）。欄の中は手で書きません。
 
-1. 各ページのリポジトリで、直下の `updates.tsv` に1行足し、そのリポジトリの PR に含めます。UTF-8（BOM なし）、タブ区切りで、見出し行は `date	text	url` です。
+1. 各ページのリポジトリで、直下の `updates.tsv` の先頭（見出し行のすぐ下）に1行足し、そのリポジトリの PR に含めます。UTF-8（BOM なし）、タブ区切りで、見出し行は `date	text	url` です。
 
 ```
 date	text	url
+	令和8年11月末の人口を追加しました。	
 2026-12-03	令和8年10月末の人口を追加しました。	
 ```
 
-- date：main に入った日（YYYY-MM-DD）
+- date：これから足す行は空にします。hino-portal が集めた日（日本時間）を入れます。過去の日を示したいときだけ、YYYY-MM-DD で書きます。集め直しても、一度入れた日付は変わりません
 - text：画面に出す文。「〜を追加しました。」の形で、句点で終えます。タブ・改行・HTML のタグは書けません
 - url：ふつうは空にします（ページの入口へのリンクになります）。リポジトリの中の別のページを指すときだけ、そのページの URL を書きます。そのリポジトリの公開 URL で始まる URL にします
+
+text をあとで直すと、別の行として扱われ、集めた日が新しく付きます。前の日付のまま直すときは、date にその日を書きます。各リポジトリの CI は `tools/updates.py --lint updates.tsv` で形を確かめます。
 
 2. hino-portal の GitHub Actions（`.github/workflows/update-koshin.yml`）が毎日 6:23（日本時間）に、`updates-sites.tsv` のリポジトリの main の `updates.tsv` を集め、`updates.tsv` と `index.html` の欄を書き直します。違いがあれば、作業ブランチ `update/koshin-<日付>` で PR を作ります。中身を確かめてマージしてください。すぐに反映したいときは、Actions の画面から update-koshin を手で実行します。集めるのに失敗したとき（形の合わない行など）は、何も書かずに止まり、Issue を作ります。
 
@@ -50,6 +53,8 @@ python3 tools/updates.py --fetch     # 各リポジトリの main の updates.ts
 python3 tools/updates.py             # updates.tsv から index.html の欄を書き直す
 python3 tools/updates.py --check     # index.html の欄が updates.tsv と同じかを確かめる（CI と同じ）
 python3 tools/updates.py --fetch --from ~/GitHub   # 手元に取り出した各リポジトリの updates.tsv から読む（試し）
+python3 tools/updates.py --fetch --today 2026-12-05   # date が空の行に入れる日を指定する（試し）
+python3 tools/updates.py --lint ~/GitHub/hino-population/updates.tsv   # 1つの updates.tsv の形だけを確かめる
 ```
 
 `updates-sites.tsv` の題と URL は、トップページのカードの題と URL と同じ字にします。違うと `tools/updates.py` と CI が止まります。
