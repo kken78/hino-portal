@@ -24,7 +24,35 @@ https://kken78.github.io/hino-portal/
 - 共通の部品（見出し・分野のナビ・ページの一覧・フッター）の正本は `shared/` にあります。各ダッシュボードはこれを写し、CI で `shared/check.py` により正本と同じかと文字の大きさ（`--hyoki` を付けると表記と太さも。外部からの読み込みは警告）を、`shared/check_mobile.mjs` により実ブラウザでの文字の実寸と横のはみ出しを確かめます（置き方は `shared/README.md`、決まりは DESIGN.md 2章・5.2・9.1）。正本を変えたあとに各ページへ写すときは `shared/apply.py` を使います。
 - カードのリンクの URL は `index.html` 末尾の `SITES` で管理しています。
 
-ダッシュボードを追加したときは、該当する分野の `<div class="cards">` にカードを1つ足し、この README の表にも1行足してください。「計画と予算」は小見出し（計画・財政）ごとに `<div class="cards two">` があり、カードの題は `h4` です（小見出しが `h3`）。ほかの分野のカードの題は `h3` です。
+ダッシュボードを追加したときは、該当する分野の `<div class="cards">` にカードを1つ足し、この README の表にも1行足してください。あわせて `updates-sites.tsv` に1行（リポジトリの名前、カードの題、カードの URL）を足します（下の「更新情報の更新のしかた」）。「計画と予算」は小見出し（計画・財政）ごとに `<div class="cards two">` があり、カードの題は `h4` です（小見出しが `h3`）。ほかの分野のカードの題は `h3` です。
+
+## 更新情報の更新のしかた
+
+トップページの「更新情報」の欄は、各ページのリポジトリに書いた更新の行を集めて作ります（決まりは DESIGN.md 2.6）。欄の中は手で書きません。
+
+1. 各ページのリポジトリで、直下の `updates.tsv` に1行足し、そのリポジトリの PR に含めます。UTF-8（BOM なし）、タブ区切りで、見出し行は `date	text	url` です。
+
+```
+date	text	url
+2026-12-03	令和8年10月末の人口を追加しました。	
+```
+
+- date：main に入った日（YYYY-MM-DD）
+- text：画面に出す文。「〜を追加しました。」の形で、句点で終えます。タブ・改行・HTML のタグは書けません
+- url：ふつうは空にします（ページの入口へのリンクになります）。リポジトリの中の別のページを指すときだけ、そのページの URL を書きます。そのリポジトリの公開 URL で始まる URL にします
+
+2. hino-portal の GitHub Actions（`.github/workflows/update-koshin.yml`）が毎日 6:23（日本時間）に、`updates-sites.tsv` のリポジトリの main の `updates.tsv` を集め、`updates.tsv` と `index.html` の欄を書き直します。違いがあれば、作業ブランチ `update/koshin-<日付>` で PR を作ります。中身を確かめてマージしてください。すぐに反映したいときは、Actions の画面から update-koshin を手で実行します。集めるのに失敗したとき（形の合わない行など）は、何も書かずに止まり、Issue を作ります。
+
+手元で動かすとき：
+
+```sh
+python3 tools/updates.py --fetch     # 各リポジトリの main の updates.tsv を読んで、updates.tsv に書く
+python3 tools/updates.py             # updates.tsv から index.html の欄を書き直す
+python3 tools/updates.py --check     # index.html の欄が updates.tsv と同じかを確かめる（CI と同じ）
+python3 tools/updates.py --fetch --from ~/GitHub   # 手元に取り出した各リポジトリの updates.tsv から読む（試し）
+```
+
+`updates-sites.tsv` の題と URL は、トップページのカードの題と URL と同じ字にします。違うと `tools/updates.py` と CI が止まります。
 
 ## OGP 画像の作り直し方
 

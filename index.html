@@ -60,11 +60,24 @@ main{padding:36px 0 0}
 .sub > h3{font-size:var(--portal-fs-h1);color:var(--ai-ink);line-height:1.4;padding-left:10px;border-left:4px solid var(--ai)}
 .sub > p{color:var(--muted);font-size:var(--portal-fs-sub);margin:2px 0 10px 14px}
 
+/* 更新情報（DESIGN.md 2.6）。中身は tools/updates.py が updates.tsv から書く */
+.upd-box{padding:0 0 26px}
+.upd-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+.upd-top h2{font-family:var(--serif);font-size:var(--portal-fs-h1);color:var(--ai-ink);letter-spacing:.03em}
+.upd-top time,.upd time{color:var(--muted);font-size:var(--portal-fs-sub);white-space:nowrap}
+.upd-top a,.upd a{font-weight:700}
+.upd-more{margin-top:6px;font-size:var(--portal-fs-sub)}
+.upd-more summary{cursor:pointer;color:var(--ai);width:fit-content;padding:4px 0}
+.upd{list-style:none;margin-top:6px;border-top:1px solid var(--line)}
+.upd li{display:grid;grid-template-columns:8.5em 13em 1fr;gap:4px 16px;padding:8px 0;border-bottom:1px solid var(--line);font-size:var(--portal-fs)}
 
 @media (max-width:820px){
   .group{grid-template-columns:1fr;gap:12px}
   .cards.two{grid-template-columns:1fr}
   .group.has-sub .g-head p{display:none}
+  .upd li{grid-template-columns:auto 1fr;gap:0 12px}
+  .upd li span{grid-column:1 / -1}
+  .upd-top span{flex-basis:100%}
 }
 </style>
 <!-- portal-shared:css start --><style>
@@ -127,6 +140,8 @@ main{padding:36px 0 0}
 
 <main>
 <div class="wrap">
+<!-- updates start -->
+<!-- updates end -->
 
 <section class="group has-sub" aria-labelledby="g-plan">
 <div class="g-head">

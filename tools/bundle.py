@@ -88,6 +88,7 @@ DEFAULT_EXCLUDE = [
     "*.py", "**/*.py", "**/__pycache__/**", "*.pyc", "**/*.pyc",
     "inputs.lock.json", "package.json", "package-lock.json",
     "data/watch.json", "data/watch.tsv",
+    "updates.tsv", "updates-sites.tsv",  # 更新情報の記録（DESIGN.md 2.6）。トップページの欄に書き出してあり、画面は読まない
 ]
 # 除外に当たっても残すもの（ライセンスの文と、同梱の部品は配布元のまま入れる）
 KEEP = ["LICENSE*", "**/LICENSE*", "vendor/**"]

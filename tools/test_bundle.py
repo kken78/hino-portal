@@ -79,13 +79,34 @@ class RewriteTest(unittest.TestCase):
         self.assertIn('<a href="index.html">', out)
 
 
+class UpdatesLinkTest(unittest.TestCase):
+    """トップページの更新情報の欄（tools/updates.py が書く）のリンクも、カードと同じに相対のリンクになる（DESIGN.md 2.6・11.4）"""
+
+    def test_update_links_rewritten(self):
+        import updates
+        lock = bundle.load_lock(os.path.join(bundle.REPO_ROOT, "bundle.lock.json"))
+        dests = bundle.dest_map(lock["repos"])
+        with open(updates.SITES_TSV, encoding="utf-8") as f:
+            sites = updates.parse_sites(f.read())
+        rows = [{"date": "2026-12-03", "repo": s["repo"], "text": "追加しました。", "url": ""} for s in sites]
+        rows.append({"date": "2026-11-20", "repo": "shiga-hino-plans", "text": "追加しました。",
+                     "url": "https://kken78.github.io/shiga-hino-plans/plans/sogo6.html#k"})
+        out = bundle.rewrite_urls(updates.render_block(rows, sites), P, dests, protect_html=True)
+        self.assertNotIn("kken78.github.io", out)
+        self.assertIn('<a href="hino-population/index.html">地区別人口</a>', out)
+        self.assertIn(f'<a href="../{C}/index.html">会議録 横断検索</a>', out)
+        self.assertIn('<a href="shiga-hino-plans/plans/sogo6.html#k">計画ライブラリ</a>', out)
+        for s in sites:
+            self.assertIsNotNone(bundle.resolve_public_url(s["url"], dests), s["repo"])
+
+
 class SelectTest(unittest.TestCase):
     def test_default_exclude(self):
         files = {p: b"" for p in (
             "index.html", "data.js", "data/a.csv", ".github/workflows/x.yml", ".claude/settings.json", ".nojekyll",
             "README.md", "DESIGN.md", "tools/x.py", "build.py", "inputs.lock.json", "data/watch.tsv",
             "sources/2025-10.pdf", "LICENSE", "LICENSE-DATA.md", "vendor/LICENSE-chartjs.md", "vendor/chart.umd.js",
-            "shared/__pycache__/check.cpython-313.pyc")}
+            "shared/__pycache__/check.cpython-313.pyc", "updates.tsv", "updates-sites.tsv")}
         kept = set(bundle.select(files))
         self.assertEqual(kept, {"index.html", "data.js", "data/a.csv", "LICENSE", "LICENSE-DATA.md",
                                 "vendor/LICENSE-chartjs.md", "vendor/chart.umd.js"})
