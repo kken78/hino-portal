@@ -1,0 +1,46 @@
+# トップページの検査。プルリクエストと main への push のたびに、次を確かめる。
+#  - 道具の試験（tools/test_*.py。手元版の道具 bundle.py と、更新情報の道具 updates.py）
+#  - index.html の更新情報の欄が、updates.tsv から作ったものと同じか（tools/updates.py --check。DESIGN.md 2.6）
+#    あわせて、updates-sites.tsv の題と URL がトップページのカードと同じかを確かめる
+#  - 共通の部品と文字の大きさ・表記と太さ（shared/check.py）、実ブラウザでの文字の大きさと横のはみ出し（shared/check_mobile.mjs）
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: 道具の試験（tools/test_*.py）
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+
+      - name: 更新情報の欄が updates.tsv と同じか（tools/updates.py --check）
+        run: python3 tools/updates.py --check
+
+      - name: 共通の部品と文字の大きさ・表記と太さ（shared/check.py）
+        run: python3 shared/check.py --fonts --hyoki index.html
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: 実ブラウザでの文字の大きさと横のはみ出し（shared/check_mobile.mjs）
+        run: |
+          mkdir -p /tmp/pw && cd /tmp/pw
+          npm install --no-save --no-package-lock playwright@1.49.1
+          npx playwright install --with-deps chromium
+          cd "$GITHUB_WORKSPACE"
+          PLAYWRIGHT_MODULE=/tmp/pw/node_modules/playwright/index.mjs node shared/check_mobile.mjs index.html

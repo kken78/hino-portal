@@ -1,0 +1,138 @@
+# 毎日 6:23 JST（と手動の実行）に、各ページのリポジトリの main の updates.tsv を集め、
+# トップページの更新情報の欄を書き直す（tools/updates.py。DESIGN.md 2.6）。
+# main と違いがあれば、update/koshin-<日付> ブランチに commit して PR を作る。main には直接入れない。
+# PR は人が中身を確かめてからマージする。自動ではマージしない。
+# 前の日の update/koshin-* の PR が開いたままなら、新しい PR に含めたので閉じる。
+# 同じ中身の PR がすでに開いていれば、何もしない。
+# 集めるのに失敗したら（404 以外の失敗、形の合わない行）、何も書かずにジョブを失敗させ、Issue を作る。
+# 必要な設定：Settings → Actions → General → Workflow permissions を「Read and write permissions」にし、
+#   「Allow GitHub Actions to create and approve pull requests」をオンにする。
+# 注意：GITHUB_TOKEN で作った PR では check.yml が自動では動かない。同じ検査をこのジョブの中で行う。
+name: update-koshin
+
+on:
+  schedule:
+    - cron: "23 21 * * *" # 21:23 UTC = 翌日 6:23 JST
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: update-koshin
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: 各リポジトリの updates.tsv を集める（tools/updates.py --fetch）
+        run: python3 tools/updates.py --fetch | tee "$RUNNER_TEMP/fetch.txt"
+
+      - name: 更新情報の欄を書き直す（tools/updates.py）
+        run: |
+          python3 tools/updates.py
+          python3 tools/updates.py --check
+          python3 -m unittest discover -s tools -p 'test_updates.py'
+          python3 shared/check.py --fonts --hyoki index.html
+
+      - name: main との違い
+        id: diff
+        run: |
+          if git diff --quiet -- updates.tsv index.html; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "main と同じなので、PR は作りません。" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- updates.tsv index.html
+          fi
+
+      - name: PR を作成（同じ中身の PR が開いていれば何もしない）
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          DAY=$(TZ=Asia/Tokyo date +%F)
+          BRANCH="update/koshin-${DAY}"
+          TITLE="更新情報の欄を各リポジトリの updates.tsv から書き直す（${DAY}）"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff -U0 -- updates.tsv | grep '^[+-][^+-]' > "$RUNNER_TEMP/rows.txt" || true
+          git checkout -B "$BRANCH"
+          git add updates.tsv index.html
+          git commit -m "$TITLE" -m "各リポジトリの main の updates.tsv を集め、トップページの更新情報の欄を書き直した（.github/workflows/update-koshin.yml）。"
+          # 同じ中身の PR がすでに開いていれば、作り直さない
+          for OLD in $(gh pr list --state open --json headRefName -q '.[] | select(.headRefName | startswith("update/koshin-")) | .headRefName'); do
+            git fetch --depth 1 origin "$OLD"
+            if git diff --quiet FETCH_HEAD HEAD -- updates.tsv index.html; then
+              echo "同じ中身の PR（${OLD}）が開いているので、何もしません。" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          git push --force origin "$BRANCH"
+          {
+            echo "## 更新情報の欄の書き直し（毎日）"
+            echo
+            echo "各リポジトリの main の \`updates.tsv\` を集め、\`updates.tsv\` とトップページ（\`index.html\`）の更新情報の欄を書き直しました。"
+            echo
+            echo "### updates.tsv の変わった行（+ は足した行、- は除いた行）"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/rows.txt"
+            echo '```'
+            echo
+            echo "### 集めたときの記録"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/fetch.txt"
+            echo '```'
+            echo
+            echo "## マージの前に人が確かめること"
+            echo "- [ ] 足した行の文が、そのページの更新の中身と合っている（DESIGN.md 2.6 の載せるもの・行の書き方）"
+            echo "- [ ] 除いた行があれば、そのリポジトリの updates.tsv から消したのが意図どおりか"
+            echo
+            echo "このPRは .github/workflows/update-koshin.yml が自動で作成しました。tools/updates.py --check、tools/test_updates.py、shared/check.py はこのジョブの中で通っています（check.yml は GITHUB_TOKEN で作った PR では動かないため）。"
+          } > "$RUNNER_TEMP/body.md"
+          NUM=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh api -X PATCH "repos/${{ github.repository }}/pulls/$NUM" -f "title=$TITLE" -F "body=@$RUNNER_TEMP/body.md" >/dev/null
+          else
+            gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+            NUM=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number')
+          fi
+          # 前の日の PR が開いたままなら、この PR に含めたので閉じる
+          gh pr list --state open --json number,headRefName \
+            -q ".[] | select(.headRefName | startswith(\"update/koshin-\")) | select(.headRefName != \"$BRANCH\") | .number" |
+          while read -r OLD; do
+            gh pr comment "$OLD" --body "この PR の内容は #${NUM}（${BRANCH}）に含めたので閉じます。"
+            gh api -X PATCH "repos/${{ github.repository }}/pulls/$OLD" -f state=closed >/dev/null
+          done
+
+      - name: 集めるのに失敗したら Issue を作る
+        if: failure()
+        run: |
+          TITLE="更新情報の取り込みに失敗した"
+          if gh issue list --state open --search "\"$TITLE\" in:title" --json title -q '.[].title' | grep -qxF "$TITLE"; then
+            echo "作成済み：$TITLE"; exit 0
+          fi
+          {
+            echo "各リポジトリの updates.tsv を集めて、トップページの更新情報の欄を書き直す作業に失敗しました。updates.tsv と index.html は変えていません。"
+            echo
+            echo "- 実行の記録：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo "## 次にやること"
+            echo "- 実行の記録の「各リポジトリの updates.tsv を集める」の段で、「止めました：」のあとの理由を確かめる。"
+            echo "- 形の合わない行なら、そのリポジトリの updates.tsv を直す（書き方は hino-portal の DESIGN.md 2.6）。"
+            echo "- 読めなかっただけなら、Actions の画面から update-koshin を手で実行し直す（workflow_dispatch）。"
+            echo
+            echo "このIssueは .github/workflows/update-koshin.yml が自動で作成しました。直ったら閉じてください。"
+          } > "$RUNNER_TEMP/fail.md"
+          gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/fail.md"

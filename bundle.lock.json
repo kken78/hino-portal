@@ -120,7 +120,7 @@
     },
     {
       "name": "hino-shiryo",
-      "title": "町の資料の検索",
+      "title": "町の資料 横断検索",
       "commit": "510ce35b5048a16b2fca90d2c5c4ca60a320e699",
       "published": "main の直下（index.html がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
