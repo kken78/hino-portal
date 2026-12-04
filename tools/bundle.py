@@ -796,7 +796,7 @@ SHIRYO_CATS_RE = re.compile(r'"cats"\s*:\s*(\[\s*\[.*?\]\s*\])', re.S)
 
 
 def shiryo_cat_names(bundle, shiryo_dest, rows):
-    """町の資料の検索（hino-shiryo）の画面が使う分類の名前（束ねた data/index.js の cats。hino-shiryo の
+    """町の資料 横断検索（hino-shiryo）の画面が使う分類の名前（束ねた data/index.js の cats。hino-shiryo の
     tools/build_data.py の CATS と同じもの）を読む。返すもの：({略: 名前}, [名前の無い略])"""
     names = {}
     data = bundle.get(f"{shiryo_dest}/data/index.js") if shiryo_dest else None
@@ -812,7 +812,7 @@ def shiryo_cat_names(bundle, shiryo_dest, rows):
 
 
 def shiryo_list_csv(rows, present, cat_names=None):
-    """資料の一覧.csv：町の資料の台帳の全行。分類は町の資料の検索の画面の名前（無いものは略のまま）。
+    """資料の一覧.csv：町の資料の台帳の全行。分類は町の資料 横断検索の画面の名前（無いものは略のまま）。
     一式の中のファイルは、入れたものだけ書く"""
     cat_names = cat_names or {}
     where = {it["url"]: it["dest"] for it in present if it["kind"] == "doc"}
@@ -1230,7 +1230,7 @@ def build(args):
     counts = summary_counts(genten, present)
     cat_names, unknown_cats = shiryo_cat_names(bundle, dests.get("hino-shiryo"), doc_rows)
     if unknown_cats:
-        print(f"  参考：資料の一覧.csv で、町の資料の検索の画面に名前の無い分類は略のまま出す：{'、'.join(unknown_cats)}")
+        print(f"  参考：資料の一覧.csv で、町の資料 横断検索の画面に名前の無い分類は略のまま出す：{'、'.join(unknown_cats)}")
     fmap = file_map(present)
     known = {u for it in genten for u in [it["url"], *it.get("aliases", [])]}
     kind_of_dest = {it["dest"]: it["kind"] for it in present}
