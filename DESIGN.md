@@ -675,7 +675,7 @@ shiga-hino-plans の validate.mjs（ゲートA）と check_mobile.mjs（ゲー�
 
 2026-12-04（題を改めた）：町の資料の検索（hino-shiryo）のページの題を「町の資料 横断検索」に改めた（依頼者の決定。「会議録 横断検索」と形をそろえる。URL は変えない）。2.1 の表、11.2、ポータルのカード、README の表、`updates-sites.tsv`、`bundle.lock.json` の title を直した。この文書のこれより前の決定の記録にある「町の資料の検索」は、いまの「町の資料 横断検索」を指す。
 
-2026-12-08（総合戦略の検証のページの掲載）：総合戦略の検証（hino-senryaku-kensho）を「計画と予算」の分野に足した（2.1）。ポータルのトップの小見出し「計画」にカードを足し、分野の中のページの一覧（`shared/siblings-plan.html`）を5つにした。小見出し「計画」のカードは3枚になり、2列のまま（2枚＋1枚）で並べた。3列にする案は見本の画像を作ってあり、どちらにするかは依頼者が決める。分野の説明の文と小見出しの説明の文は変えていない。README の表、`updates-sites.tsv`、`SITES`、`bundle.lock.json`、`tools/test_bundle.py` の名前の一覧に足した。ポータルの OGP 画像の数を、10のダッシュボード・計画と予算5に直した（`tools/og_gen.py`、`assets/og.svg`、`og.png`）。総合戦略の検証の OGP 画像はまだ無い。写しているページ（shiga-hino-plans・hino-plan-dashboard・hino-zaisei・hino-shisan・hino-senryaku-kensho）は、総合戦略の検証のページが公開されたあとに写し直す。
+2026-12-08（総合戦略の検証のページの掲載）：総合戦略の検証（hino-senryaku-kensho）を「計画と予算」の分野に足した（2.1）。ポータルのトップの小見出し「計画」にカードを足し、分野の中のページの一覧（`shared/siblings-plan.html`）を5つにした。小見出し「計画」のカードは3枚になり、2列のまま（2枚＋1枚）で並べた（依頼者の決定。3列にすると、隣のカードの題が2行に折れ、下の「財政」の2列と幅がそろわないため。見本の画像で確かめた）。小見出し「計画」の説明の文は、検証のページが入ったので「町にどんな計画があり、何を目標にし、どう検証しているか。」に改めた（依頼者の決定）。分野の説明の文は変えていない。README の表、`updates-sites.tsv`、`SITES`、`bundle.lock.json`、`tools/test_bundle.py` の名前の一覧に足した。ポータルの OGP 画像の数を、10のダッシュボード・計画と予算5に直した（`tools/og_gen.py`、`assets/og.svg`、`og.png`）。総合戦略の検証の OGP 画像はまだ無い。写しているページ（shiga-hino-plans・hino-plan-dashboard・hino-zaisei・hino-shisan・hino-senryaku-kensho）は、総合戦略の検証のページが公開されたあとに写し直す。
 
 09 で整理するもの：ライセンスの書き方、OGP 画像・ファビコンの扱い。
 
