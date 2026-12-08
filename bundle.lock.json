@@ -43,6 +43,15 @@
       "exclude": []
     },
     {
+      "name": "hino-senryaku-kensho",
+      "title": "総合戦略の検証",
+      "commit": "734bdaea86800e45a005092a63ed05c421bb072e",
+      "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
+      "source": ".",
+      "dest": "日野町データポータル_手元版/hino-senryaku-kensho",
+      "exclude": []
+    },
+    {
       "name": "hino-zaisei",
       "title": "予算と決算 町の財政",
       "commit": "101af5382921006ddceba70d104b28e755cad41e",
