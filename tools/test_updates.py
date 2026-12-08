@@ -204,7 +204,7 @@ class SitesTest(unittest.TestCase):
         with open(updates.SITES_TSV, encoding="utf-8") as f:
             ss = updates.parse_sites(f.read())
         updates.check_sites_against_cards(ss, index)
-        self.assertEqual(len(ss), 10)
+        self.assertEqual(len(ss), 11)
         self.assertNotIn("hino-context", [s["repo"] for s in ss])
 
 

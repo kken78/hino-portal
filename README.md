@@ -8,6 +8,7 @@ https://kken78.github.io/hino-portal/
 |---|---|---|
 | 計画と予算 | 計画ライブラリ | [shiga-hino-plans](https://github.com/kken78/shiga-hino-plans) |
 | 計画と予算 | 第6次総合計画 指標と事業費 | [hino-plan-dashboard](https://github.com/kken78/hino-plan-dashboard) |
+| 計画と予算 | 総合戦略の検証 | [hino-senryaku-kensho](https://github.com/kken78/hino-senryaku-kensho) |
 | 計画と予算 | 予算と決算 町の財政 | [hino-zaisei](https://github.com/kken78/hino-zaisei) |
 | 計画と予算 | 固定資産台帳 町の資産 | [hino-shisan](https://github.com/kken78/hino-shisan) |
 | 議会 | 議会だより・一般質問 | [council-dashboard](https://github.com/kken78/council-dashboard) |
@@ -78,7 +79,7 @@ SNS で共有したときに出る画像は `og.png`（1200×630）です。編�
 
 ```sh
 cd ~/GitHub
-for r in shiga-hino-plans hino-plan-dashboard hino-zaisei hino-shisan hino-population hino-dashboard choisoko-hino-dashboard council-dashboard hino-shiryo hino-council-search hino-town-docs; do
+for r in shiga-hino-plans hino-plan-dashboard hino-senryaku-kensho hino-zaisei hino-shisan hino-population hino-dashboard choisoko-hino-dashboard council-dashboard hino-shiryo hino-council-search hino-town-docs; do
   [ -d $r ] || git clone --depth 1 https://github.com/kken78/$r
 done
 ```
