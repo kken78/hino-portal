@@ -4,7 +4,7 @@
     {
       "name": "hino-town-docs",
       "title": "町の資料の一覧と原典",
-      "commit": "49c2e4fb4e2dd3250f74035611177a0de15c4a01",
+      "commit": "e2f6c6f4022fa5d9cab51449ef037ecb843a38d0",
       "use": "data/sources.tsv"
     }
   ],
@@ -12,7 +12,7 @@
     {
       "name": "hino-portal",
       "title": "日野町データポータル（ポータル）",
-      "commit": "3d3826ac10c8543ff03458c6c6d7f60289906eaa",
+      "commit": "2ed0f324753946edf8fba7d3031536526543dd1e",
       "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版",
@@ -25,7 +25,7 @@
     {
       "name": "shiga-hino-plans",
       "title": "計画ライブラリ",
-      "commit": "0ce4a47a0f839e9cfdaabbfd83de3897317c9f31",
+      "commit": "4aefbff97a2da54891bcf583063c3a9e2c993b08",
       "published": "main の docs/（DESIGN.md のフォルダの図に「docs/ GitHub Pages 公開ルート」）",
       "source": "docs",
       "dest": "日野町データポータル_手元版/shiga-hino-plans",
@@ -36,7 +36,7 @@
     {
       "name": "hino-plan-dashboard",
       "title": "第6次総合計画 指標と事業費",
-      "commit": "f269c502614b4e03e267b037548bdf95e47b829c",
+      "commit": "7af26381ebbf0f94c8d2d10522c6ca002cfe363a",
       "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-plan-dashboard",
@@ -45,7 +45,7 @@
     {
       "name": "hino-senryaku-kensho",
       "title": "総合戦略の検証",
-      "commit": "734bdaea86800e45a005092a63ed05c421bb072e",
+      "commit": "33868a52f733e75eca74e01152653d9cec7abff8",
       "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-senryaku-kensho",
@@ -54,7 +54,7 @@
     {
       "name": "hino-zaisei",
       "title": "予算と決算 町の財政",
-      "commit": "101af5382921006ddceba70d104b28e755cad41e",
+      "commit": "65d1753638e005a0314ca59f1e0a55b4272f1095",
       "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-zaisei",
@@ -63,7 +63,7 @@
     {
       "name": "hino-shisan",
       "title": "固定資産台帳 町の資産",
-      "commit": "0cc4802656cc99246215a39eda0762723fc7d1d5",
+      "commit": "231471e109bf5efaef7e1491847cb1c8d26c3ff6",
       "published": "main の直下（index.html がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-shisan",
@@ -72,7 +72,7 @@
     {
       "name": "hino-population",
       "title": "地区別人口",
-      "commit": "b41cce1b861c06db94c41e7ade40fc2b0552b35f",
+      "commit": "02386e201b916880fa95d8970cee9e550f622dec",
       "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-population",
@@ -81,7 +81,7 @@
     {
       "name": "hino-dashboard",
       "title": "日野のすがた",
-      "commit": "c662e516b026e991212263012a1481cade83d64b",
+      "commit": "c1b2cf3184ca5930c6de36cd67a4b6aecd818639",
       "published": "main の直下（index.html がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-dashboard",
@@ -90,7 +90,7 @@
     {
       "name": "choisoko-hino-dashboard",
       "title": "チョイソコひの 利用状況",
-      "commit": "f6e37927f2df03a83018994cd5aec5354ea32b11",
+      "commit": "4f88c14feb46b9bfe4319ae57695721f270ec99b",
       "published": "main の直下（index.html がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/choisoko-hino-dashboard",
@@ -99,7 +99,7 @@
     {
       "name": "council-dashboard",
       "title": "議会だより・一般質問",
-      "commit": "81216f119160360ee284c6bfb814c0ec7e697992",
+      "commit": "592af51547fb08951c25268896e27f0f492236f3",
       "published": "GitHub Actions（.github/workflows/build.yml が build.py で docs/ を作り直して公開する。リポジトリの docs/ と作り直したものの違いは、作った日の2か所だけ）",
       "source": "docs",
       "dest": "日野町データポータル_手元版/council-dashboard",
@@ -130,7 +130,7 @@
     {
       "name": "hino-shiryo",
       "title": "町の資料 横断検索",
-      "commit": "510ce35b5048a16b2fca90d2c5c4ca60a320e699",
+      "commit": "e808ba2d5b84d960eadc49b4dafff6f589099b0b",
       "published": "main の直下（index.html がリポジトリの直下にあり、公開の作業の手順は無い）",
       "source": ".",
       "dest": "日野町データポータル_手元版/hino-shiryo",
@@ -139,7 +139,7 @@
     {
       "name": "hino-council-search",
       "title": "会議録 横断検索",
-      "commit": "f8b923593e3db2cc320d85991b9b8e680b59e0dc",
+      "commit": "97b60673b49af3015453b70818e396ebaef5be72",
       "published": "GitHub Actions（.github/workflows/build-deploy.yml が scripts/build.mjs で作る dist/online を公開する）。手元版には、同じ scripts/build.mjs が作る配布用の HTML（dist/<ui.offline_file>）を使う",
       "source": ".",
       "dest": "日野町議会_会議録検索",
