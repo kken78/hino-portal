@@ -62,7 +62,7 @@ python3 tools/updates.py --lint ~/GitHub/hino-population/updates.tsv   # 1つの
 
 ## OGP 画像の作り直し方
 
-SNS で共有したときに出る画像は `og.png`（1200×630）です。編集元は `assets/og.svg` です。`tools/og_gen.py` は、ポータルと各ダッシュボードの計9本の OGP 画像の編集元を作るスクリプトで、各リポジトリの画像はここで作ったものを使っています。
+SNS で共有したときに出る画像は `og.png`（1200×630）です。編集元は `assets/og.svg` です。`tools/og_gen.py` は、ポータルと各ダッシュボードの計9本の OGP 画像の編集元を作るスクリプトで、各リポジトリの画像はここで作ったものを使っています。hino-shisan・hino-shiryo・hino-senryaku-kensho の3つは `SITES` に無く、OGP 画像を持っていません（2026-12-11 の時点）。
 
 1. `tools/og_gen.py` の `SITES` の文言や数字を直す。
 2. `python3 tools/og_gen.py` を実行する。`tools/out/` にリポジトリ名ごとの svg が9本できる（`tools/out/` はリポジトリに含めない）。
