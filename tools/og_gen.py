@@ -7,7 +7,9 @@
 - 数字はリポジトリのデータから取ったものだけを書く。キャッチコピー・絵文字・評価の語を入れない
 配色：計画と予算はポータルの藍、統計・くらしは各ページの色、議会は各ページの色（独立）。
 """
-import html, pathlib, sys
+import html, pathlib, re, sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 OUT = pathlib.Path(__file__).parent / "out"
 F = "Noto Sans CJK JP, Noto Sans JP, sans-serif"
@@ -182,6 +184,26 @@ def search(title, sub, query, rows):
     return card
 
 
+def portal_bunya(path=ROOT / "index.html"):
+    """ポータルのトップ（index.html）の分野ごとのカードの数を、ページの順に返す（[(分野の名前, 数), ...]）。
+    分野は `<section class="group ..." aria-labelledby="g-…">` と、その中の `<h2 id="g-…">`、カードは `<a class="card"`。
+    OGP 画像の数は、手で書かずにここから数える。"""
+    text = pathlib.Path(path).read_text(encoding="utf-8")
+    out = []
+    for m in re.finditer(r'<section class="group[^"]*" aria-labelledby="(g-[a-z]+)">(.*?)</section>', text, re.S):
+        h2 = re.search(r'<h2 id="%s">([^<]+)</h2>' % m.group(1), m.group(2))
+        assert h2, m.group(1)
+        n = len(re.findall(r'<a class="card"', m.group(2)))
+        assert n > 0, h2.group(1)
+        out.append((h2.group(1), n))
+    assert out, "index.html に分野が見つかりません"
+    return out
+
+
+BUNYA = portal_bunya()
+N_PAGES = sum(n for _, n in BUNYA)
+
+
 def oku(v):
     return f"{v:.1f}"
 
@@ -192,10 +214,12 @@ def comma(v):
 
 SITES = {
     # 計画と予算
+    # 数と分野の名前は index.html のカードから数える（portal_bunya）
     "hino-portal": page(AI, ["日野町", "データポータル"], "町の公開資料を、元のページまでたどれる形に",
-                        [("10", "ダッシュボード"), ("3", "分野")], "計画と予算　/　議会　/　統計・くらし",
-                        items("10のダッシュボード", "町が公開している資料から作成",
-                              [("計画と予算", "5"), ("議会", "2"), ("統計・くらし", "3")])),
+                        [(str(N_PAGES), "ダッシュボード"), (str(len(BUNYA)), "分野")],
+                        "　/　".join(name for name, _ in BUNYA),
+                        items(f"{N_PAGES}のダッシュボード", "町が公開している資料から作成",
+                              [(name, str(n)) for name, n in BUNYA])),
     "shiga-hino-plans": page(AI, ["計画", "ライブラリ"], "町の計画を、原典のページつきで読む",
                              [("43", "計画"), ("15,409", "件を照合")], "記載を原典PDFのページと照らして掲載",
                              items("原典との照合", ["記載ごとに、原典PDFの", "ページと照らす"],
