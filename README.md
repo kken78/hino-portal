@@ -7,7 +7,6 @@ https://kken78.github.io/hino-portal/
 | 分野 | ダッシュボード | リポジトリ |
 |---|---|---|
 | 計画と予算 | 計画ライブラリ | [shiga-hino-plans](https://github.com/kken78/shiga-hino-plans) |
-| 計画と予算 | 第6次総合計画 指標と事業費 | [hino-plan-dashboard](https://github.com/kken78/hino-plan-dashboard) |
 | 計画と予算 | 総合戦略の検証 | [hino-senryaku-kensho](https://github.com/kken78/hino-senryaku-kensho) |
 | 計画と予算 | 予算と決算 町の財政 | [hino-zaisei](https://github.com/kken78/hino-zaisei) |
 | 計画と予算 | 固定資産台帳 町の資産 | [hino-shisan](https://github.com/kken78/hino-shisan) |
@@ -62,10 +61,10 @@ python3 tools/updates.py --lint ~/GitHub/hino-population/updates.tsv   # 1つの
 
 ## OGP 画像の作り直し方
 
-SNS で共有したときに出る画像は `og.png`（1200×630）です。編集元は `assets/og.svg` です。`tools/og_gen.py` は、ポータルと各ダッシュボードの計9本の OGP 画像の編集元を作るスクリプトで、各リポジトリの画像はここで作ったものを使っています。hino-shisan・hino-shiryo・hino-senryaku-kensho の3つは `SITES` に無く、OGP 画像を持っていません（2026-12-11 の時点）。
+SNS で共有したときに出る画像は `og.png`（1200×630）です。編集元は `assets/og.svg` です。`tools/og_gen.py` は、ポータルと各ダッシュボードの計8本の OGP 画像の編集元を作るスクリプトで、各リポジトリの画像はここで作ったものを使っています。hino-shisan・hino-shiryo・hino-senryaku-kensho の3つは `SITES` に無く、OGP 画像を持っていません（2026-12-11 の時点）。
 
 1. `tools/og_gen.py` の `SITES` の文言や数字を直す。ポータルの画像の数（ダッシュボードの数、分野の数、分野ごとの数）と分野の名前は、手で書かず、`index.html` の分野（`<section class="group">` の `h2`）とカードから数える。カードを足したり外したりしたときは、2 からを行う（`tools/test_og.py` が、`assets/og.svg` がいまの `index.html` から作ったものと同じかを確かめる）。
-2. `python3 tools/og_gen.py` を実行する。`tools/out/` にリポジトリ名ごとの svg が9本できる（`tools/out/` はリポジトリに含めない）。
+2. `python3 tools/og_gen.py` を実行する。`tools/out/` にリポジトリ名ごとの svg が8本できる（`tools/out/` はリポジトリに含めない）。
 3. `tools/out/` の svg を、Noto Sans CJK JP を入れた環境で 1200×630 の PNG に書き出す（例：`rsvg-convert -w 1200 -h 630 tools/out/hino-portal.svg -o og.png`）。
 4. このリポジトリの分は `tools/out/hino-portal.svg` を `assets/og.svg` に、書き出した PNG を `og.png` に置き換える。他のリポジトリの分は、それぞれのリポジトリの og.svg と og.png を置き換える。
 
@@ -79,7 +78,7 @@ SNS で共有したときに出る画像は `og.png`（1200×630）です。編�
 
 ```sh
 cd ~/GitHub
-for r in shiga-hino-plans hino-plan-dashboard hino-senryaku-kensho hino-zaisei hino-shisan hino-population hino-dashboard choisoko-hino-dashboard council-dashboard hino-shiryo hino-council-search hino-town-docs; do
+for r in shiga-hino-plans hino-senryaku-kensho hino-zaisei hino-shisan hino-population hino-dashboard choisoko-hino-dashboard council-dashboard hino-shiryo hino-council-search hino-town-docs; do
   [ -d $r ] || git clone --depth 1 https://github.com/kken78/$r
 done
 ```
