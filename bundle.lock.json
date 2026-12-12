@@ -34,15 +34,6 @@
       ]
     },
     {
-      "name": "hino-plan-dashboard",
-      "title": "第6次総合計画 指標と事業費",
-      "commit": "7af26381ebbf0f94c8d2d10522c6ca002cfe363a",
-      "published": "main の直下（index.html と .nojekyll がリポジトリの直下にあり、公開の作業の手順は無い）",
-      "source": ".",
-      "dest": "日野町データポータル_手元版/hino-plan-dashboard",
-      "exclude": []
-    },
-    {
       "name": "hino-senryaku-kensho",
       "title": "総合戦略の検証",
       "commit": "33868a52f733e75eca74e01152653d9cec7abff8",

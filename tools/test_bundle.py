@@ -243,7 +243,7 @@ class LockTest(unittest.TestCase):
     def test_repo_lock_is_valid(self):
         lock = bundle.load_lock(os.path.join(bundle.REPO_ROOT, "bundle.lock.json"))
         names = [r["name"] for r in lock["repos"]]
-        for n in ("hino-portal", "shiga-hino-plans", "hino-plan-dashboard", "hino-senryaku-kensho", "hino-zaisei", "hino-shisan",
+        for n in ("hino-portal", "shiga-hino-plans", "hino-senryaku-kensho", "hino-zaisei", "hino-shisan",
                   "hino-population", "hino-dashboard", "choisoko-hino-dashboard", "council-dashboard",
                   "hino-shiryo", "hino-council-search"):
             self.assertIn(n, names)
